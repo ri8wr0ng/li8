@@ -15,6 +15,12 @@ export type MenuItem = {
 
 type MenuRequest = { id: number; title: string; items: MenuItem[] };
 
+/**
+ * How long a card must be held before its options open. Long enough that a finger resting on a
+ * card at the start of a scroll never opens them.
+ */
+export const MENU_HOLD_MS = 2000;
+
 let nextId = 1;
 let current: MenuRequest | null = null;
 const listeners = new Set<(request: MenuRequest | null) => void>();

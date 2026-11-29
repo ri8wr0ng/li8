@@ -34,6 +34,7 @@ import {
 } from "#/components/ui/context-menu";
 import { api } from "@inkmark/backend/convex/_generated/api";
 import type { Doc, Id } from "@inkmark/backend/convex/_generated/dataModel";
+import { useTrashToast } from "#/lib/trash";
 
 function mutationErrorMessage(err: unknown) {
   return err instanceof ConvexError ? String(err.data) : "Something went wrong";
@@ -58,6 +59,7 @@ export function NoteRowMenu({
   const setArchived = useMutation(api.notes.setArchived);
   const unshare = useMutation(api.notes.unshare);
   const remove = useMutation(api.notes.remove);
+  const showTrashToast = useTrashToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const open = () =>
     navigate({
@@ -155,7 +157,7 @@ export function NoteRowMenu({
             <>
               <ContextMenuSeparator />
               <ContextMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-                <Trash2 /> Delete…
+                <Trash2 /> Move to Trash…
               </ContextMenuItem>
             </>
           )}
@@ -164,10 +166,9 @@ export function NoteRowMenu({
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+            <AlertDialogTitle>Move this note to Trash?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{note.title || "Untitled"}” will be removed from all your devices. This can't be
-              undone.
+              “{note.title || "Untitled"}” can be restored from Trash for 30 days.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -176,14 +177,14 @@ export function NoteRowMenu({
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 try {
-                  await remove({ id: note._id });
-                  toast("Note deleted");
+                  const trashId = await remove({ id: note._id });
+                  showTrashToast(trashId, "Note");
                 } catch (err) {
                   toast.error(mutationErrorMessage(err));
                 }
               }}
             >
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

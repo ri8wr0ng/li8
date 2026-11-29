@@ -5,7 +5,7 @@ import { internalMutation, mutation, query, type MutationCtx } from "./_generate
 import type { Doc, Id } from "./_generated/dataModel";
 import { seriesText } from "./aiModels";
 import { deleteEmbedding, scheduleSeriesEmbedding } from "./embeddings";
-import { cleanList, requireUserId } from "./lib";
+import { cleanList, requireUserId, TRASH_HISTORY_CAP } from "./lib";
 import { vSeriesKind, vSeriesLink, vSeriesStatus, type SeriesLink } from "./validators";
 
 const MAX_LINKS = 20;
@@ -409,15 +409,57 @@ export const bump = mutation({
 
 export const remove = mutation({
   args: { id: v.id("series") },
+  returns: v.id("trash"),
   handler: async (ctx, { id }) => {
-    await ownSeries(ctx, id);
+    const series = await ownSeries(ctx, id);
+    const kept: { season?: number; chapter: number; at: number }[] = [];
     for await (const entry of ctx.db
       .query("chapterHistory")
-      .withIndex("by_series_at", (q) => q.eq("seriesId", id))) {
+      .withIndex("by_series_at", (q) => q.eq("seriesId", id))
+      .order("desc")) {
+      if (kept.length < TRASH_HISTORY_CAP) {
+        kept.push({
+          ...(entry.season !== undefined ? { season: entry.season } : {}),
+          chapter: entry.chapter,
+          at: entry.at,
+        });
+      }
       await ctx.db.delete("chapterHistory", entry._id);
     }
     await deleteEmbedding(ctx, { seriesId: id });
+    const trashId = await ctx.db.insert("trash", {
+      userId: series.userId,
+      title: series.title,
+      deletedAt: Date.now(),
+      item: {
+        kind: "series",
+        series: {
+          title: series.title,
+          altNames: series.altNames,
+          kind: series.kind,
+          status: series.status,
+          chapter: series.chapter,
+          ...(series.totalChapters !== undefined ? { totalChapters: series.totalChapters } : {}),
+          ...(series.season !== undefined ? { season: series.season } : {}),
+          ...(series.totalSeasons !== undefined ? { totalSeasons: series.totalSeasons } : {}),
+          ...(series.pastSeasons !== undefined ? { pastSeasons: series.pastSeasons } : {}),
+          ...(series.labelIds !== undefined ? { labelIds: series.labelIds } : {}),
+          description: series.description,
+          genres: series.genres,
+          ...(series.links !== undefined ? { links: series.links } : {}),
+          ...(series.readUrlTemplate !== undefined
+            ? { readUrlTemplate: series.readUrlTemplate }
+            : {}),
+          ...(series.anilistId !== undefined ? { anilistId: series.anilistId } : {}),
+          ...(series.tvmazeId !== undefined ? { tvmazeId: series.tvmazeId } : {}),
+          lastReadAt: series.lastReadAt,
+          updatedAt: series.updatedAt,
+        },
+        history: kept,
+      },
+    });
     await ctx.db.delete("series", id);
+    return trashId;
   },
 });
 

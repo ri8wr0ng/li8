@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Copy,
   FileQuestion,
+  History,
   MoreHorizontal,
   LogOut,
   Pin,
@@ -22,6 +23,7 @@ import { toast } from "sonner";
 import { ConvexError } from "convex/values";
 import { ChipInput } from "#/components/chip-input";
 import { ShareDialog } from "#/components/share-dialog";
+import { VersionHistoryDialog } from "#/components/version-history-dialog";
 import { NoteEditorContent, NoteToolbar } from "#/components/note-editor";
 import {
   getFindMatch,
@@ -53,6 +55,7 @@ import { findAll } from "#/lib/highlight";
 import { useCachedList, useOnline, useReadOnly } from "#/lib/offline";
 import { pageTitle, useDocumentTitle } from "#/lib/seo";
 import { relativeTime } from "#/lib/time";
+import { useTrashToast } from "#/lib/trash";
 import { cn } from "#/lib/utils";
 import { api } from "@inkmark/backend/convex/_generated/api";
 import type { Doc, Id } from "@inkmark/backend/convex/_generated/dataModel";
@@ -162,6 +165,7 @@ function Editor({ note }: { note: Doc<"notes"> }) {
   const { q } = Route.useSearch();
   const setPinned = useMutation(api.notes.update);
   const remove = useMutation(api.notes.remove);
+  const showTrashToast = useTrashToast();
   const duplicate = useMutation(api.notes.duplicate);
   const setArchived = useMutation(api.notes.setArchived);
   const unshare = useMutation(api.notes.unshare);
@@ -178,6 +182,7 @@ function Editor({ note }: { note: Doc<"notes"> }) {
   const [tags, setTags] = useState(note.tags);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   async function archive() {
     try {
@@ -406,6 +411,9 @@ function Editor({ note }: { note: Doc<"notes"> }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+                <History /> Version history
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void makeCopy()}>
                 <Copy /> Make a copy
               </DropdownMenuItem>
@@ -424,7 +432,7 @@ function Editor({ note }: { note: Doc<"notes"> }) {
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-                    <Trash2 /> Delete note
+                    <Trash2 /> Move to Trash
                   </DropdownMenuItem>
                 </>
               )}
@@ -550,9 +558,9 @@ function Editor({ note }: { note: Doc<"notes"> }) {
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+            <AlertDialogTitle>Move this note to Trash?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{title || "Untitled"}” will be removed from all your devices. This can't be undone.
+              “{title || "Untitled"}” can be restored from Trash for 30 days.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -562,19 +570,27 @@ function Editor({ note }: { note: Doc<"notes"> }) {
               onClick={async () => {
                 try {
                   await navigate({ to: "/" });
-                  await remove({ id: note._id });
-                  toast("Note deleted");
+                  const trashId = await remove({ id: note._id });
+                  showTrashToast(trashId, "Note", { reopen: true });
                 } catch (err) {
                   toast.error(mutationErrorMessage(err));
                 }
               }}
             >
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       {isOwner && <ShareDialog noteId={note._id} open={shareOpen} onOpenChange={setShareOpen} />}
+      <VersionHistoryDialog
+        noteId={note._id}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        canRestore={!readOnly}
+        // Save any typing first, so the restore isn't overwritten by a pending autosave.
+        beforeRestore={save.flush}
+      />
     </div>
   );
 }

@@ -73,6 +73,10 @@ export default defineSchema({
     anilistId: v.optional(v.number()),
     // TVmaze show id, when a TV or reality series was filled in from TVmaze.
     tvmazeId: v.optional(v.number()),
+    // Newest chapter or episode out, from the daily AniList/TVmaze check (releases.ts).
+    // For TV it counts within `releasedSeason`. Unset when unknown.
+    releasedChapter: v.optional(v.number()),
+    releasedSeason: v.optional(v.number()),
     lastReadAt: v.number(),
     updatedAt: v.number(),
   })
@@ -92,6 +96,68 @@ export default defineSchema({
   })
     .index("by_series_at", ["seriesId", "at"])
     .index("by_user_at", ["userId", "at"]),
+
+  // Earlier states of a note, saved before an edit when the newest one is older than
+  // VERSION_GAP_MS (noteVersions.ts). Capped per note.
+  noteVersions: defineTable({
+    noteId: v.id("notes"),
+    title: v.string(),
+    body: v.string(),
+    tags: v.array(v.string()),
+    // When the note had this content (its updatedAt then).
+    at: v.number(),
+  }).index("by_note_at", ["noteId", "at"]),
+
+  // Deleted notes and series, kept for TRASH_DAYS (trash.ts). The live row is deleted;
+  // `item` holds everything needed to put it back.
+  trash: defineTable({
+    userId: v.id("users"),
+    title: v.string(),
+    deletedAt: v.number(),
+    item: v.union(
+      v.object({
+        kind: v.literal("note"),
+        note: v.object({
+          title: v.string(),
+          body: v.string(),
+          tags: v.array(v.string()),
+          pinned: v.boolean(),
+          updatedAt: v.number(),
+          archived: v.optional(v.literal(true)),
+        }),
+        shares: v.array(v.object({ userId: v.id("users"), role: vShareRole })),
+      }),
+      v.object({
+        kind: v.literal("series"),
+        series: v.object({
+          title: v.string(),
+          altNames: v.array(v.string()),
+          kind: vSeriesKind,
+          status: vSeriesStatus,
+          chapter: v.number(),
+          totalChapters: v.optional(v.number()),
+          season: v.optional(v.number()),
+          totalSeasons: v.optional(v.number()),
+          pastSeasons: v.optional(v.array(v.object({ season: v.number(), chapter: v.number() }))),
+          labelIds: v.optional(v.array(v.id("labels"))),
+          description: v.string(),
+          genres: v.array(v.string()),
+          links: v.optional(v.array(vSeriesLink)),
+          readUrlTemplate: v.optional(v.string()),
+          anilistId: v.optional(v.number()),
+          tvmazeId: v.optional(v.number()),
+          lastReadAt: v.number(),
+          updatedAt: v.number(),
+        }),
+        // Newest first, capped at TRASH_HISTORY_CAP.
+        history: v.array(
+          v.object({ season: v.optional(v.number()), chapter: v.number(), at: v.number() }),
+        ),
+      }),
+    ),
+  })
+    .index("by_user_deletedAt", ["userId", "deletedAt"])
+    .index("by_deletedAt", ["deletedAt"]),
 
   // One row per AI model call, for the Usage tab. Cost is in US dollars.
   aiUsage: defineTable({

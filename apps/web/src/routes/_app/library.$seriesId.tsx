@@ -67,6 +67,7 @@ import {
 import { useCachedList, useOnline, useReadOnly } from "#/lib/offline";
 import { pageTitle, useDocumentTitle } from "#/lib/seo";
 import { fullDate, relativeTime } from "#/lib/time";
+import { useTrashToast } from "#/lib/trash";
 import { cn } from "#/lib/utils";
 import { api } from "@inkmark/backend/convex/_generated/api";
 import type { Doc, Id } from "@inkmark/backend/convex/_generated/dataModel";
@@ -118,6 +119,7 @@ function SeriesDetail({ series }: { series: Doc<"series"> }) {
   const nextSeason = useMutation(api.series.nextSeason);
   const bump = useMutation(api.series.bump);
   const remove = useMutation(api.series.remove);
+  const showTrashToast = useTrashToast();
   const history = useQuery(api.series.history, { seriesId: series._id });
   const pastSeasons = useQuery(api.series.seasons, { seriesId: series._id });
   const setPastSeason = useMutation(api.series.setPastSeason);
@@ -636,14 +638,14 @@ function SeriesDetail({ series }: { series: Doc<"series"> }) {
                 variant="ghost"
                 className="rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                <Trash2 /> Remove from library
+                <Trash2 /> Move to Trash
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remove {series.title}?</AlertDialogTitle>
+                <AlertDialogTitle>Move {series.title} to Trash?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Its history goes too. This can't be undone.
+                  It and its history can be restored from Trash for 30 days.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -652,11 +654,11 @@ function SeriesDetail({ series }: { series: Doc<"series"> }) {
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   onClick={async () => {
                     await navigate({ to: "/library" });
-                    await remove({ id: series._id });
-                    toast(`Removed ${series.title}`);
+                    const trashId = await remove({ id: series._id });
+                    showTrashToast(trashId, "Series", { reopen: true });
                   }}
                 >
-                  Remove
+                  Move to Trash
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

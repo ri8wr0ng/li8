@@ -12,7 +12,7 @@ import { HighlightedText } from "./highlight";
 import { snippet } from "./snippet";
 import { relativeTime } from "./time";
 import { SwipeRow, type SwipeAction } from "../components/swipe-row";
-import { actionMenu, type MenuItem } from "../components/action-menu";
+import { actionMenu, MENU_HOLD_MS, type MenuItem } from "../components/action-menu";
 import { haptics } from "../haptics";
 import { dialog } from "../components/dialog";
 
@@ -98,12 +98,12 @@ export function NoteCard({
           onPress: () => {
             haptics.warning();
             dialog.alert(
-              "Delete this note?",
-              `“${note.title.trim() || "Untitled"}” will be removed from all your devices. This can't be undone.`,
+              "Move this note to Trash?",
+              `“${note.title.trim() || "Untitled"}” can be restored from Trash in Settings for 30 days.`,
               [
                 { text: "Cancel", style: "cancel" },
                 {
-                  text: "Delete",
+                  text: "Move to Trash",
                   style: "destructive",
                   onPress: () =>
                     runMutation("Failed to delete note", () => removeNote({ id: note._id })),
@@ -160,7 +160,7 @@ export function NoteCard({
         accessibilityLabel={note.title.trim() || "Untitled note"}
         onPress={handlePress}
         onLongPress={openMenu}
-        delayLongPress={350}
+        delayLongPress={MENU_HOLD_MS}
         scale={0.98}
         style={[
           styles.card,

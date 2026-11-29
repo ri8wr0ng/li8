@@ -326,21 +326,25 @@ export default function SeriesDetailScreen() {
 
   const handleConfirmDelete = () => {
     haptics.warning();
-    dialog.alert(`Remove ${series.title}?`, "Its history goes too. This can't be undone.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            router.back();
-            await remove({ id: series._id });
-          } catch (err) {
-            console.error("Remove series error:", err);
-          }
+    dialog.alert(
+      `Move ${series.title} to Trash?`,
+      "It and its history can be restored from Trash in Settings for 30 days.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Move to Trash",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              router.back();
+              await remove({ id: series._id });
+            } catch (err) {
+              console.error("Remove series error:", err);
+            }
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const seriesLabels = allLabels.filter((l) => series.labelIds?.includes(l._id));
@@ -964,7 +968,7 @@ export default function SeriesDetailScreen() {
         <View style={styles.deleteSection}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Remove from library"
+            accessibilityLabel="Move to Trash"
             onPress={handleConfirmDelete}
             style={({ pressed }) => [
               styles.deleteBtn,
@@ -976,9 +980,7 @@ export default function SeriesDetailScreen() {
             ]}
           >
             <Feather name="trash-2" size={16} color={colors.destructive} />
-            <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>
-              Remove from library
-            </Text>
+            <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>Move to Trash</Text>
           </Pressable>
         </View>
       </ScrollView>

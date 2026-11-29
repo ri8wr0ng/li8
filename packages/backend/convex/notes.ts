@@ -13,6 +13,7 @@ import {
 import type { Doc, Id } from "./_generated/dataModel";
 import { deleteEmbedding, scheduleNoteEmbedding } from "./embeddings";
 import { cleanList, requireUserId } from "./lib";
+import { deleteVersions, snapshotBeforeEdit } from "./noteSnapshots";
 import schema from "./schema";
 import { vShareRole, type ShareRole } from "./validators";
 
@@ -217,6 +218,7 @@ export const update = mutation({
     if (pinned !== undefined && role !== "owner") throw new Error("Only the owner can pin");
     const now = Date.now();
     const nextTags = tags ? cleanList(tags) : note.tags;
+    await snapshotBeforeEdit(ctx, note, rest);
     await ctx.db.patch("notes", id, {
       ...rest,
       ...(tags ? { tags: nextTags } : {}),
@@ -231,15 +233,35 @@ export const update = mutation({
 
 export const remove = mutation({
   args: { id: v.id("notes") },
+  returns: v.id("trash"),
   handler: async (ctx, { id }) => {
-    await ownNote(ctx, id);
-    await deleteEmbedding(ctx, { noteId: id });
+    const note = await ownNote(ctx, id);
     const shares = await ctx.db
       .query("noteShares")
       .withIndex("by_note_user", (q) => q.eq("noteId", id))
       .take(MAX_SHARES);
     for (const share of shares) await ctx.db.delete("noteShares", share._id);
+    await deleteEmbedding(ctx, { noteId: id });
+    await deleteVersions(ctx, id);
+    const trashId = await ctx.db.insert("trash", {
+      userId: note.userId,
+      title: note.title.trim() || "Untitled",
+      deletedAt: Date.now(),
+      item: {
+        kind: "note",
+        note: {
+          title: note.title,
+          body: note.body,
+          tags: note.tags,
+          pinned: note.pinned,
+          updatedAt: note.updatedAt,
+          ...(note.archived ? { archived: true } : {}),
+        },
+        shares: shares.map((s) => ({ userId: s.userId, role: s.role })),
+      },
+    });
     await ctx.db.delete("notes", id);
+    return trashId;
   },
 });
 

@@ -1,4 +1,5 @@
 import { useAuthActions } from "@convex-dev/auth/react";
+import { useConvex } from "convex/react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Download, LogOut, Monitor, Moon, Smartphone, Sun } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -9,6 +10,7 @@ import { IosInstallHelp } from "#/components/install-prompt";
 import { PageHeader } from "#/components/page";
 import { Button } from "#/components/ui/button";
 import { UserAvatar } from "#/components/user-avatar";
+import { exportAll } from "#/lib/export";
 import { useInstall } from "#/lib/install";
 import { clearCache, useCachedQuery, useOnline } from "#/lib/offline";
 import { usePlatform } from "#/lib/platform";
@@ -32,7 +34,9 @@ function SettingsPage() {
   const platform = usePlatform();
   const apk = useLatestApk();
   const online = useOnline();
+  const convex = useConvex();
   const [iosHelp, setIosHelp] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
@@ -140,6 +144,26 @@ function SettingsPage() {
               }
             >
               Clear
+            </Button>
+          </Row>
+          <Row
+            title="Export"
+            description="Download your notes as Markdown files and your library as JSON and CSV, in one zip."
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-lg"
+              disabled={!online || exporting}
+              onClick={() => {
+                setExporting(true);
+                void exportAll(convex)
+                  .then(() => toast("Export downloaded."))
+                  .catch(() => toast.error("Export failed. Try again."))
+                  .finally(() => setExporting(false));
+              }}
+            >
+              <Download /> {exporting ? "Exporting…" : "Export"}
             </Button>
           </Row>
         </div>
