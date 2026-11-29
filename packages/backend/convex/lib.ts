@@ -7,6 +7,11 @@ export async function requireUserId(ctx: QueryCtx) {
   return userId;
 }
 
+/** Deleted notes and series stay in Trash this many days. */
+export const TRASH_DAYS = 30;
+/** Newest chapter history entries kept with a series in Trash. */
+export const TRASH_HISTORY_CAP = 2000;
+
 /** Trim, drop empties and case-insensitive duplicates. */
 export function cleanList(values: string[]) {
   const seen = new Set<string>();

@@ -42,12 +42,15 @@ import {
 import { useReadOnly } from "#/lib/offline";
 import { useSwipeRight, vibrate } from "#/lib/swipe";
 import { relativeTime } from "#/lib/time";
+import { useTrashToast } from "#/lib/trash";
 import { api } from "@inkmark/backend/convex/_generated/api";
+import { newCount } from "@inkmark/backend/convex/releaseCount";
 import type { Doc } from "@inkmark/backend/convex/_generated/dataModel";
 
 export function SeriesCard({ series, terms = [] }: { series: Doc<"series">; terms?: string[] }) {
   const navigate = useNavigate();
   const remove = useMutation(api.series.remove);
+  const showTrashToast = useTrashToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [contextDisabled, setContextDisabled] = useState(false);
   const bump = useMutation(api.series.bump).withOptimisticUpdate((store, { id, delta }) => {
@@ -78,6 +81,8 @@ export function SeriesCard({ series, terms = [] }: { series: Doc<"series">; term
   const next = series.chapter + 1;
   const nextUrl = nextReadUrl(series, next);
   const progress = series.totalChapters ? Math.min(1, series.chapter / series.totalChapters) : null;
+  // Chapters or episodes out that you haven't reached, from the daily release check.
+  const fresh = newCount(series);
   const readOnly = useReadOnly();
   const episodic = isEpisodic(series.kind);
   const isMovie = series.kind === "movie";
@@ -158,6 +163,12 @@ export function SeriesCard({ series, terms = [] }: { series: Doc<"series">; term
                   {KIND_LABEL[series.kind]}
                   <span className="size-1 rounded-full bg-border" />
                   {statusLabel(series.status, series.kind)}
+                  {fresh > 0 && (
+                    <>
+                      <span className="size-1 rounded-full bg-border" />
+                      <span className="font-semibold text-hanko">{fresh} new</span>
+                    </>
+                  )}
                 </CardDescription>
                 <CardTitle className="font-display text-lg leading-snug tracking-tight [overflow-wrap:anywhere]">
                   <Highlight text={series.title} terms={terms} />
@@ -334,16 +345,16 @@ export function SeriesCard({ series, terms = [] }: { series: Doc<"series">; term
           )}
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-            <Trash2 /> Delete…
+            <Trash2 /> Move to Trash…
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this series?</AlertDialogTitle>
+            <AlertDialogTitle>Move this series to Trash?</AlertDialogTitle>
             <AlertDialogDescription>
-              It will be removed from your Library. This can't be undone.
+              It and its history can be restored from Trash for 30 days.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -352,14 +363,14 @@ export function SeriesCard({ series, terms = [] }: { series: Doc<"series">; term
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 try {
-                  await remove({ id: series._id });
-                  toast("Series deleted");
+                  const trashId = await remove({ id: series._id });
+                  showTrashToast(trashId, "Series");
                 } catch {
                   toast.error("Something went wrong");
                 }
               }}
             >
-              Delete
+              Move to Trash
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -8,6 +8,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { scheduleNoteEmbedding, scheduleSeriesEmbedding } from "./embeddings";
 import { cleanList } from "./lib";
 import { insertNote, makeSearchText } from "./notes";
+import { snapshotBeforeEdit } from "./noteSnapshots";
 import { assertChapter, computeSearchText, insertSeries, recordChapter } from "./series";
 import { vPageRef, vSeriesKind, vSeriesStatus } from "./validators";
 
@@ -129,6 +130,7 @@ export const appendToNote = internalMutation({
     if (!note || note.userId !== userId) return { error: "No note with that id." };
     const body = note.body.trimEnd() ? `${note.body.trimEnd()}\n${text}` : text;
     const now = Date.now();
+    await snapshotBeforeEdit(ctx, note, { body }, true);
     await ctx.db.patch("notes", note._id, {
       body,
       updatedAt: now,
@@ -190,6 +192,7 @@ export const updateNote = internalMutation({
     };
     if (!Object.keys(patch).length) return { error: "Nothing to change." };
     const now = Date.now();
+    await snapshotBeforeEdit(ctx, note, { title: patch.title, body: patch.body }, true);
     await ctx.db.patch("notes", note._id, {
       ...patch,
       updatedAt: now,

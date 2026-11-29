@@ -7,6 +7,7 @@ import * as Linking from "expo-linking";
 import { Feather } from "@expo/vector-icons";
 import { useMutation } from "convex/react";
 import { api } from "@inkmark/backend/convex/_generated/api";
+import { newCount } from "@inkmark/backend/convex/releaseCount";
 import type { Doc } from "@inkmark/backend/convex/_generated/dataModel";
 import { useTheme } from "../theme";
 import { haptics } from "../haptics";
@@ -21,7 +22,7 @@ import {
 } from "./series";
 import { relativeTime } from "./time";
 import { SwipeRow, type SwipeAction } from "../components/swipe-row";
-import { actionMenu, type MenuItem } from "../components/action-menu";
+import { actionMenu, MENU_HOLD_MS, type MenuItem } from "../components/action-menu";
 import { dialog } from "../components/dialog";
 
 interface SeriesCardProps {
@@ -71,6 +72,8 @@ export function SeriesCard({ series, labelsMap }: SeriesCardProps) {
   const next = series.chapter + 1;
   const nextUrl = nextReadUrl(series, next);
   const progress = series.totalChapters ? Math.min(1, series.chapter / series.totalChapters) : null;
+  // Chapters or episodes out that you haven't reached, from the daily release check.
+  const fresh = newCount(series);
 
   const handlePressCard = () => {
     router.push({
@@ -138,12 +141,12 @@ export function SeriesCard({ series, labelsMap }: SeriesCardProps) {
       onPress: () => {
         haptics.warning();
         dialog.alert(
-          "Delete this series?",
-          "It will be removed from your Library. This can't be undone.",
+          "Move this series to Trash?",
+          "It and its history can be restored from Trash in Settings for 30 days.",
           [
             { text: "Cancel", style: "cancel" },
             {
-              text: "Delete",
+              text: "Move to Trash",
               style: "destructive",
               onPress: async () => {
                 try {
@@ -261,7 +264,7 @@ export function SeriesCard({ series, labelsMap }: SeriesCardProps) {
       <PressableScale
         onPress={handlePressCard}
         onLongPress={openMenu}
-        delayLongPress={350}
+        delayLongPress={MENU_HOLD_MS}
         scale={0.98}
         style={[
           styles.card,
@@ -282,6 +285,14 @@ export function SeriesCard({ series, labelsMap }: SeriesCardProps) {
             <Text style={[styles.statusBadge, { color: colors.muted }]}>
               {statusLabel(series.status, series.kind).toUpperCase()}
             </Text>
+            {fresh > 0 ? (
+              <>
+                <View style={[styles.dot, { backgroundColor: colors.border }]} />
+                <Text style={[styles.statusBadge, styles.freshBadge, { color: colors.hanko }]}>
+                  {fresh} NEW
+                </Text>
+              </>
+            ) : null}
           </View>
           <Feather name="chevron-right" size={18} color={colors.muted} />
         </View>
@@ -521,6 +532,7 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
     marginHorizontal: 6,
   },
+  freshBadge: { fontWeight: "700" },
   statusBadge: {
     fontSize: 11,
     fontWeight: "600",

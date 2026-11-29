@@ -42,6 +42,17 @@ function RootStack() {
           }}
         />
         <Stack.Screen
+          name="trash"
+          options={{
+            headerShown: true,
+            title: "Trash",
+            animation: "default",
+            headerStyle: { backgroundColor: colors.paper },
+            headerTintColor: colors.ink,
+            headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
           name="ask-ai"
           options={{
             presentation: "modal",

@@ -19,6 +19,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAskRouteImport } from './routes/_app/ask'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppTrashRouteImport } from './routes/_app/trash'
 import { Route as SPublicIdRouteImport } from './routes/s.$publicId'
 import { Route as AppLibraryIndexRouteImport } from './routes/_app/library.index'
 import { Route as AppLibrarySeriesIdRouteImport } from './routes/_app/library.$seriesId'
@@ -73,6 +74,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTrashRoute = AppTrashRouteImport.update({
+  id: '/trash',
+  path: '/trash',
+  getParentRoute: () => AppRoute,
+} as any)
 const SPublicIdRoute = SPublicIdRouteImport.update({
   id: '/s/$publicId',
   path: '/s/$publicId',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/ask': typeof AppAskRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/trash': typeof AppTrashRoute
   '/s/$publicId': typeof SPublicIdRoute
   '/library/$seriesId': typeof AppLibrarySeriesIdRoute
   '/notes/$noteId': typeof AppNotesNoteIdRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/ask': typeof AppAskRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/trash': typeof AppTrashRoute
   '/s/$publicId': typeof SPublicIdRoute
   '/': typeof AppIndexRoute
   '/library/$seriesId': typeof AppLibrarySeriesIdRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/_app/ask': typeof AppAskRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/trash': typeof AppTrashRoute
   '/s/$publicId': typeof SPublicIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/library/$seriesId': typeof AppLibrarySeriesIdRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/profile'
     | '/settings'
+    | '/trash'
     | '/s/$publicId'
     | '/library/$seriesId'
     | '/notes/$noteId'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/profile'
     | '/settings'
+    | '/trash'
     | '/s/$publicId'
     | '/'
     | '/library/$seriesId'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/_app/ask'
     | '/_app/profile'
     | '/_app/settings'
+    | '/_app/trash'
     | '/s/$publicId'
     | '/_app/'
     | '/_app/library/$seriesId'
@@ -272,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/trash': {
+      id: '/_app/trash'
+      path: '/trash'
+      fullPath: '/trash'
+      preLoaderRoute: typeof AppTrashRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/s/$publicId': {
       id: '/s/$publicId'
       path: '/s/$publicId'
@@ -307,6 +326,7 @@ interface AppRouteChildren {
   AppAskRoute: typeof AppAskRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTrashRoute: typeof AppTrashRoute
   AppIndexRoute: typeof AppIndexRoute
   AppLibrarySeriesIdRoute: typeof AppLibrarySeriesIdRoute
   AppNotesNoteIdRoute: typeof AppNotesNoteIdRoute
@@ -317,6 +337,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAskRoute: AppAskRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTrashRoute: AppTrashRoute,
   AppIndexRoute: AppIndexRoute,
   AppLibrarySeriesIdRoute: AppLibrarySeriesIdRoute,
   AppNotesNoteIdRoute: AppNotesNoteIdRoute,

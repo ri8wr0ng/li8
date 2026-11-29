@@ -20,6 +20,7 @@ import {
   Smartphone,
   Sparkles,
   Tag,
+  Trash2,
   UserRound,
   WifiOff,
 } from "lucide-react";
@@ -354,6 +355,14 @@ function SystemGroup({ onNavigate }: { onNavigate: () => void }) {
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
+          <SidebarMenuButton asChild isActive={pathname.startsWith("/trash")} tooltip="Trash">
+            <Link to="/trash" onClick={onNavigate}>
+              <Trash2 />
+              <span>Trash</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
           <SidebarMenuButton asChild isActive={pathname.startsWith("/settings")} tooltip="Settings">
             <Link to="/settings" onClick={onNavigate}>
               <Settings />
@@ -493,6 +502,11 @@ function UserMenu({ align, compact }: { align: "start" | "end"; compact?: boolea
         <DropdownMenuItem asChild>
           <Link to="/settings" onClick={close}>
             <Settings /> Settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/trash" onClick={close}>
+            <Trash2 /> Trash
           </Link>
         </DropdownMenuItem>
         {install.kind !== "none" && platform !== "android" && (

@@ -38,6 +38,9 @@ export default function SettingsScreen() {
       <Section title="Appearance">
         <ThemePicker />
       </Section>
+      <Section title="Trash">
+        <TrashRow />
+      </Section>
       <UpdateSettings />
       <SignOut />
     </ScrollView>
@@ -72,6 +75,32 @@ function AccountRow() {
       </View>
       <Text style={[styles.accountLink, { color: colors.muted }]}>Edit profile</Text>
       <Feather name="chevron-right" size={16} color={colors.muted} />
+    </PressableScale>
+  );
+}
+
+function TrashRow() {
+  const router = useRouter();
+  const { colors, radii } = useTheme();
+
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel="Open Trash"
+      onPress={() => router.push("/trash")}
+      style={[
+        styles.account,
+        { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.card },
+      ]}
+    >
+      <Feather name="trash-2" size={20} color={colors.muted} />
+      <View style={styles.flex}>
+        <Text style={[styles.accountName, { color: colors.ink }]}>Trash</Text>
+        <Text style={[styles.accountLink, { color: colors.muted }]}>
+          Deleted notes and series, kept for 30 days
+        </Text>
+      </View>
+      <Feather name="chevron-right" size={18} color={colors.muted} />
     </PressableScale>
   );
 }

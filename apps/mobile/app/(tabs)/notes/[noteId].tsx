@@ -327,12 +327,12 @@ function Editor({ note, initialFind }: { note: Doc<"notes">; initialFind?: strin
   const handleDelete = () => {
     haptics.warning();
     dialog.alert(
-      "Delete this note?",
-      `“${title.trim() || "Untitled"}” will be removed from all your devices. This can't be undone.`,
+      "Move this note to Trash?",
+      `“${title.trim() || "Untitled"}” can be restored from Trash in Settings for 30 days.`,
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: "Move to Trash",
           style: "destructive",
           onPress: async () => {
             try {
@@ -709,7 +709,7 @@ function Editor({ note, initialFind }: { note: Doc<"notes">; initialFind?: strin
             {isOwner && (
               <ActionRow
                 icon="trash-2"
-                label="Delete note"
+                label="Move to Trash"
                 colors={colors}
                 destructive
                 onPress={() => {
