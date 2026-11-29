@@ -101,7 +101,7 @@ export function VersionHistoryDialog({
             )}
           </ul>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            {version === undefined ? (
+            {versions?.length === 0 ? null : version === undefined ? (
               <>
                 <Skeleton className="h-6 w-1/2" />
                 <Skeleton className="mt-4 h-40" />

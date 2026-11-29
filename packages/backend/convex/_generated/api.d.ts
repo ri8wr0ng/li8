@@ -22,6 +22,7 @@ import type * as noteSnapshots from "../noteSnapshots.js";
 import type * as noteVersions from "../noteVersions.js";
 import type * as notes from "../notes.js";
 import type * as rateLimits from "../rateLimits.js";
+import type * as releaseCount from "../releaseCount.js";
 import type * as releases from "../releases.js";
 import type * as series from "../series.js";
 import type * as trash from "../trash.js";
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   noteVersions: typeof noteVersions;
   notes: typeof notes;
   rateLimits: typeof rateLimits;
+  releaseCount: typeof releaseCount;
   releases: typeof releases;
   series: typeof series;
   trash: typeof trash;
