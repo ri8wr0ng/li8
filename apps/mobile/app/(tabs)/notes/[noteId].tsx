@@ -943,6 +943,9 @@ const styles = StyleSheet.create({
 const bodyDom = {
   matchContents: true,
   scrollEnabled: false,
+  // On Android this defaults to true, which makes every touch on the body block the parent
+  // ScrollView from taking the gesture, so long notes couldn't be scrolled by swiping the text.
+  nestedScrollEnabled: false,
   style: { backgroundColor: "transparent" },
   // matchContents sizes width to the content too; keep the full column width.
   containerStyle: { backgroundColor: "transparent", width: "100%" },
