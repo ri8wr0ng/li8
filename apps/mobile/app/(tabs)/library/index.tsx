@@ -22,6 +22,7 @@ import type { SeriesKind, SeriesStatus } from "@inkmark/backend/convex/validator
 import { useTheme } from "../../../src/theme";
 import { HeaderActions, HeaderIconButton } from "../../../src/components/profile-button";
 import { SeriesCard } from "../../../src/library/series-card";
+import { swipeListScrollProps } from "../../../src/components/swipe-row";
 import { LabelFilterModal, TypeFilterModal } from "../../../src/library/filter-sheet";
 import { STATUS_LABEL } from "../../../src/library/series";
 
@@ -413,6 +414,7 @@ export default function LibraryScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.paper }]}>
       <FlatList
+        {...swipeListScrollProps}
         data={displayItems}
         keyExtractor={(item) => item._id}
         renderItem={({ item }) => <SeriesCard series={item} labelsMap={labelsMap} />}

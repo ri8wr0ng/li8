@@ -16,6 +16,7 @@ import type { Doc } from "@inkmark/backend/convex/_generated/dataModel";
 import { useTheme } from "../../../src/theme";
 import { BottomSearchBar, useBottomSearchInset } from "../../../src/components/bottom-search-bar";
 import { NoteCard } from "../../../src/notes/note-card";
+import { swipeListScrollProps } from "../../../src/components/swipe-row";
 import { SeriesCard } from "../../../src/library/series-card";
 import { findSeries, formatChapter, parseChapterCommand } from "../../../src/library/series";
 import { haptics } from "../../../src/haptics";
@@ -127,6 +128,7 @@ export default function SearchScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.paper }]}>
       <SectionList
+        {...swipeListScrollProps}
         sections={sections}
         keyExtractor={(row) => (row.kind === "note" ? row.note._id : row.series._id)}
         keyboardShouldPersistTaps="handled"

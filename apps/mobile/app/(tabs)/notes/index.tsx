@@ -21,6 +21,7 @@ import { BottomSearchBar, useBottomSearchInset } from "../../../src/components/b
 import { useScreenSearch } from "../../../src/components/screen-search";
 import { EmptyState } from "../../../src/notes/empty-state";
 import { NoteCard } from "../../../src/notes/note-card";
+import { swipeListScrollProps } from "../../../src/components/swipe-row";
 
 type ListItem =
   | { type: "header"; id: string; title: string }
@@ -395,6 +396,7 @@ export default function NotesScreen() {
       </View>
 
       <FlatList
+        {...swipeListScrollProps}
         data={listItems}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}

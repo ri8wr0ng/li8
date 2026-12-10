@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { Pressable, StyleSheet, Text, View, type PointerEvent } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import ReanimatedSwipeable, {
@@ -38,6 +45,45 @@ type SwipeRowProps = {
 
 let openSwipeable: SwipeableMethods | null = null;
 
+// Swiping is off while a list scrolls and for a moment after it stops. Otherwise a finger that
+// lands on a card to stop a fling, or drifts sideways mid-scroll, opens the card's actions.
+const SCROLL_SETTLE_MS = 250;
+let listScrolling = false;
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+const scrollListeners = new Set<() => void>();
+
+function setListScrolling(next: boolean) {
+  clearTimeout(settleTimer);
+  if (listScrolling === next) return;
+  listScrolling = next;
+  for (const listener of scrollListeners) listener();
+}
+function startScroll() {
+  setListScrolling(true);
+}
+function settleScroll() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => setListScrolling(false), SCROLL_SETTLE_MS);
+}
+
+/** Spread onto any list that holds `SwipeRow`s. */
+export const swipeListScrollProps = {
+  onScrollBeginDrag: startScroll,
+  onMomentumScrollBegin: startScroll,
+  onScrollEndDrag: settleScroll,
+  onMomentumScrollEnd: settleScroll,
+};
+
+function useListScrolling() {
+  return useSyncExternalStore(
+    (listener) => {
+      scrollListeners.add(listener);
+      return () => scrollListeners.delete(listener);
+    },
+    () => listScrolling,
+  );
+}
+
 export function SwipeRow({
   children,
   leading = [],
@@ -51,6 +97,7 @@ export function SwipeRow({
   onMenu,
 }: SwipeRowProps) {
   const swipeableRef = useRef<SwipeableMethods>(null);
+  const swipeBlocked = useListScrolling();
   const actions = [...leading, ...trailing];
 
   useEffect(
@@ -135,6 +182,7 @@ export function SwipeRow({
     <ReanimatedSwipeable
       containerStyle={{ marginBottom: spacing }}
       ref={swipeableRef}
+      enabled={!swipeBlocked}
       friction={2}
       overshootLeft={false}
       overshootRight={false}
