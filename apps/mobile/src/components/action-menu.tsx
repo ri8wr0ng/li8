@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme";
@@ -16,10 +16,13 @@ export type MenuItem = {
 type MenuRequest = { id: number; title: string; items: MenuItem[] };
 
 /**
- * How long a card must be held before its options open. Long enough that a finger resting on a
- * card at the start of a scroll never opens them.
+ * How long a card must be held before its options open. Longer than the default so a finger briefly
+ * resting on a card at the start of a scroll does not open them.
  */
-export const MENU_HOLD_MS = 2000;
+export const MENU_HOLD_MS = 600;
+
+/** iOS can't present another modal (share sheet, confirm dialog) until this one has closed. */
+const MODAL_CLOSE_MS = Platform.OS === "ios" ? 350 : 0;
 
 let nextId = 1;
 let current: MenuRequest | null = null;
@@ -62,7 +65,7 @@ export function ActionMenuHost() {
 
   const run = (item: MenuItem) => {
     hide();
-    item.onPress();
+    setTimeout(item.onPress, MODAL_CLOSE_MS);
   };
 
   return (
