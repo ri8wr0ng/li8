@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useMutation } from "convex/react";
 import { useCachedQuery } from "../offline";
@@ -9,6 +10,7 @@ import type { Doc } from "@inkmark/backend/convex/_generated/dataModel";
 import { markdownToPlainText } from "@inkmark/editor/plain-text";
 import { useTheme } from "../theme";
 import { HighlightedText } from "./highlight";
+import { ShareSheet } from "./share-sheet";
 import { snippet } from "./snippet";
 import { relativeTime } from "./time";
 import { SwipeRow, type SwipeAction } from "../components/swipe-row";
@@ -47,6 +49,7 @@ export function NoteCard({
   const unshare = useMutation(api.notes.unshare);
   const duplicate = useMutation(api.notes.duplicate);
   const isOwner = me?.id === note.userId;
+  const [shareOpen, setShareOpen] = useState(false);
 
   const handlePress = () => {
     router.push({
@@ -129,134 +132,160 @@ export function NoteCard({
       ];
 
   const title = note.title.trim() || "Untitled";
-  // Long-press or right-click: the swipe actions, plus duplicating (owner only).
+  // Long-press or right-click: the same options as the open note's ⋯ menu. The swipe buttons are
+  // narrow, so their labels are spelled out here.
+  const menuLabels: Record<string, string> = {
+    pin: note.pinned ? "Unpin" : "Pin to top",
+    restore: "Unarchive",
+    delete: "Move to Trash",
+    leave: "Leave shared note",
+  };
+  const withMenuLabel = (action: SwipeAction): MenuItem => ({
+    ...action,
+    label: menuLabels[action.key] ?? action.label,
+  });
   const openMenu = () => {
-    const extra: MenuItem[] = isOwner
-      ? [
-          {
-            key: "duplicate",
-            label: "Duplicate",
-            icon: "copy",
-            onPress: () =>
-              void runMutation("Failed to duplicate note", () => duplicate({ id: note._id })),
-          },
-        ]
-      : [];
-    actionMenu.show(title, [...leading, ...extra, ...trailing]);
+    const extra: MenuItem[] = [
+      {
+        key: "duplicate",
+        label: "Make a copy",
+        icon: "copy",
+        onPress: () =>
+          void runMutation("Failed to duplicate note", () => duplicate({ id: note._id })),
+      },
+    ];
+    if (isOwner) {
+      extra.unshift({
+        key: "share",
+        label: "Share…",
+        icon: "share-2",
+        onPress: () => setShareOpen(true),
+      });
+    }
+    actionMenu.show(title, [
+      ...leading.map(withMenuLabel),
+      ...extra,
+      ...trailing.map(withMenuLabel),
+    ]);
   };
 
   return (
-    <SwipeRow
-      onMenu={openMenu}
-      leading={swipeable ? leading : []}
-      trailing={swipeable ? trailing : []}
-      borderRadius={radii.card}
-      spacing={10}
-      accessibilityLabel={note.title.trim() || "Untitled note"}
-      onAccessibilityTap={handlePress}
-    >
-      <PressableScale
-        accessibilityRole="button"
+    <>
+      <SwipeRow
+        onMenu={openMenu}
+        leading={swipeable ? leading : []}
+        trailing={swipeable ? trailing : []}
+        borderRadius={radii.card}
+        spacing={10}
         accessibilityLabel={note.title.trim() || "Untitled note"}
-        onPress={handlePress}
-        onLongPress={openMenu}
-        delayLongPress={MENU_HOLD_MS}
-        scale={0.98}
-        style={[
-          styles.card,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            borderRadius: radii.card,
-          },
-        ]}
+        onAccessibilityTap={handlePress}
       >
-        <View style={styles.headerRow}>
-          <View style={styles.titleContainer}>
-            {note.pinned && (
-              <Feather
-                name="bookmark"
-                size={14}
-                color={colors.hanko}
-                style={styles.pinIcon}
-                accessibilityLabel="Pinned"
-              />
-            )}
-            {note.title ? (
-              <HighlightedText
-                text={note.title}
-                terms={terms}
-                numberOfLines={1}
-                style={[
-                  styles.title,
-                  typography.display,
-                  {
-                    color: colors.ink,
-                  },
-                ]}
-              />
-            ) : (
-              <Text style={[styles.untitled, { color: colors.muted }]}>Untitled</Text>
-            )}
-          </View>
-          <View style={styles.headerRight}>
-            <Text style={[styles.time, { color: colors.muted }]}>
-              {relativeTime(note.updatedAt)}
-            </Text>
-            {note.archived === true && (
-              <Text
-                style={[
-                  styles.archivedBadge,
-                  {
-                    color: colors.muted,
-                    backgroundColor: colors.paper,
-                  },
-                ]}
-              >
-                Archived
-              </Text>
-            )}
-          </View>
-        </View>
-
-        {bodySnippet ? (
-          <HighlightedText
-            text={bodySnippet}
-            terms={terms}
-            numberOfLines={2}
-            style={[styles.snippet, typography.bodySm, { color: colors.muted }]}
-          />
-        ) : null}
-
-        {note.tags.length > 0 && (
-          <View style={styles.tagList}>
-            {note.tags.map((tag) => (
-              <View
-                key={tag}
-                style={[
-                  styles.tagBadge,
-                  {
-                    backgroundColor: colors.surfaceHighlight,
-                    borderRadius: radii.controls / 2,
-                  },
-                ]}
-              >
-                <Text style={[styles.tagHash, { color: colors.muted }]}>#</Text>
-                <HighlightedText
-                  text={tag}
-                  terms={terms}
-                  style={[styles.tagText, { color: colors.ink }]}
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={note.title.trim() || "Untitled note"}
+          onPress={handlePress}
+          onLongPress={openMenu}
+          delayLongPress={MENU_HOLD_MS}
+          scale={0.98}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              borderRadius: radii.card,
+            },
+          ]}
+        >
+          <View style={styles.headerRow}>
+            <View style={styles.titleContainer}>
+              {note.pinned && (
+                <Feather
+                  name="bookmark"
+                  size={14}
+                  color={colors.hanko}
+                  style={styles.pinIcon}
+                  accessibilityLabel="Pinned"
                 />
-              </View>
-            ))}
+              )}
+              {note.title ? (
+                <HighlightedText
+                  text={note.title}
+                  terms={terms}
+                  numberOfLines={1}
+                  style={[
+                    styles.title,
+                    typography.display,
+                    {
+                      color: colors.ink,
+                    },
+                  ]}
+                />
+              ) : (
+                <Text style={[styles.untitled, { color: colors.muted }]}>Untitled</Text>
+              )}
+            </View>
+            <View style={styles.headerRight}>
+              <Text style={[styles.time, { color: colors.muted }]}>
+                {relativeTime(note.updatedAt)}
+              </Text>
+              {note.archived === true && (
+                <Text
+                  style={[
+                    styles.archivedBadge,
+                    {
+                      color: colors.muted,
+                      backgroundColor: colors.paper,
+                    },
+                  ]}
+                >
+                  Archived
+                </Text>
+              )}
+            </View>
           </View>
-        )}
 
-        {subtitle ? (
-          <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>
-        ) : null}
-      </PressableScale>
-    </SwipeRow>
+          {bodySnippet ? (
+            <HighlightedText
+              text={bodySnippet}
+              terms={terms}
+              numberOfLines={2}
+              style={[styles.snippet, typography.bodySm, { color: colors.muted }]}
+            />
+          ) : null}
+
+          {note.tags.length > 0 && (
+            <View style={styles.tagList}>
+              {note.tags.map((tag) => (
+                <View
+                  key={tag}
+                  style={[
+                    styles.tagBadge,
+                    {
+                      backgroundColor: colors.surfaceHighlight,
+                      borderRadius: radii.controls / 2,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.tagHash, { color: colors.muted }]}>#</Text>
+                  <HighlightedText
+                    text={tag}
+                    terms={terms}
+                    style={[styles.tagText, { color: colors.ink }]}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
+
+          {subtitle ? (
+            <Text style={[styles.subtitle, { color: colors.muted }]}>{subtitle}</Text>
+          ) : null}
+        </PressableScale>
+      </SwipeRow>
+      {isOwner && (
+        <ShareSheet noteId={note._id} visible={shareOpen} onClose={() => setShareOpen(false)} />
+      )}
+    </>
   );
 }
 

@@ -6,10 +6,12 @@ import {
   ArchiveRestore,
   Copy,
   FileText,
+  History,
   Link2,
   LogOut,
   Pin,
   PinOff,
+  Share2,
   SquareArrowOutUpRight,
   Trash2,
 } from "lucide-react";
@@ -32,6 +34,9 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "#/components/ui/context-menu";
+import { ShareDialog } from "#/components/share-dialog";
+import { VersionHistoryDialog } from "#/components/version-history-dialog";
+import { useReadOnly } from "#/lib/offline";
 import { api } from "@inkmark/backend/convex/_generated/api";
 import type { Doc, Id } from "@inkmark/backend/convex/_generated/dataModel";
 import { useTrashToast } from "#/lib/trash";
@@ -45,12 +50,15 @@ export function NoteRowMenu({
   children,
   query,
   isOwner,
+  canEdit = isOwner,
   userId,
 }: {
   note: Doc<"notes">;
   children: ReactNode;
   query?: string;
   isOwner: boolean;
+  /** Defaults to `isOwner`; pass true for notes shared with edit access. */
+  canEdit?: boolean;
   userId?: Id<"users">;
 }) {
   const navigate = useNavigate();
@@ -60,7 +68,10 @@ export function NoteRowMenu({
   const unshare = useMutation(api.notes.unshare);
   const remove = useMutation(api.notes.remove);
   const showTrashToast = useTrashToast();
+  const offline = useReadOnly();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const open = () =>
     navigate({
       to: "/notes/$noteId",
@@ -140,6 +151,14 @@ export function NoteRowMenu({
               {note.pinned ? <PinOff /> : <Pin />} {note.pinned ? "Unpin" : "Pin to top"}
             </ContextMenuItem>
           )}
+          {isOwner && (
+            <ContextMenuItem onSelect={() => setShareOpen(true)}>
+              <Share2 /> Share…
+            </ContextMenuItem>
+          )}
+          <ContextMenuItem onSelect={() => setHistoryOpen(true)}>
+            <History /> Version history
+          </ContextMenuItem>
           <ContextMenuItem onSelect={() => void copy()}>
             <Copy /> Make a copy
           </ContextMenuItem>
@@ -189,6 +208,13 @@ export function NoteRowMenu({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {isOwner && <ShareDialog noteId={note._id} open={shareOpen} onOpenChange={setShareOpen} />}
+      <VersionHistoryDialog
+        noteId={note._id}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        canRestore={canEdit && !offline}
+      />
     </>
   );
 }

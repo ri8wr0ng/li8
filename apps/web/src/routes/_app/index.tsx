@@ -213,6 +213,7 @@ function SharedFeed() {
       items={shared.map(({ note, role, ownerName }) => ({
         note,
         terms: [],
+        canEdit: role === "edit",
         subtitle: `${ownerName ?? "Someone"} · ${role === "edit" ? "Can edit" : "View only"}`,
       }))}
     />
@@ -262,7 +263,7 @@ function NoteList({
   status,
   loadMore,
 }: {
-  items: { note: Doc<"notes">; terms: string[]; subtitle?: string }[];
+  items: { note: Doc<"notes">; terms: string[]; subtitle?: string; canEdit?: boolean }[];
   query?: string;
   status?: "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
   loadMore?: (numItems: number) => void;
@@ -283,9 +284,15 @@ function NoteList({
   return (
     <>
       <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-        {items.map(({ note, terms, subtitle }) => (
+        {items.map(({ note, terms, subtitle, canEdit }) => (
           <li key={note._id}>
-            <NoteRowMenu note={note} query={query} isOwner={me?.id === note.userId} userId={me?.id}>
+            <NoteRowMenu
+              note={note}
+              query={query}
+              isOwner={me?.id === note.userId}
+              canEdit={canEdit}
+              userId={me?.id}
+            >
               <Link
                 to="/notes/$noteId"
                 params={{ noteId: note._id }}
